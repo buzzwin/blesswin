@@ -46,6 +46,16 @@ machineEdition: |
 Nothing else needs touching. The index, `/llms.txt`, the previous/next links and
 the markdown twin all read from the collection.
 
+## Tools and the price data
+
+`/tools/cost` and `/tools/tokens` read one file, `src/data/prices.json`. Each
+provider carries a source URL, the date it was checked, and whether that check is
+`current` or `older`; the pages print those at the bottom, so a stale provider is
+visible rather than silent. To update prices, edit the file and bump `updated`;
+the build regenerates `/prices.json` and `/prices.md` from it. The calculation
+lives in `src/lib/pricing.ts` and runs at build time for the first paint and in
+the browser afterwards, so the static HTML and the live table cannot disagree.
+
 ## The machine edition
 
 Every note is served twice:

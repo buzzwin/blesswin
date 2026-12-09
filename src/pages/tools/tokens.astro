@@ -1,0 +1,120 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/tools.css';
+import { DEFAULT_TOKENS, tokenTable, prices } from '../../lib/pricing';
+
+const first = tokenTable(DEFAULT_TOKENS);
+---
+
+<Base
+  title="Token estimator — Agentic Field Notes"
+  description="Paste text for a rough token count and the cost of sending it as input on current Anthropic, OpenAI and Google models."
+  current="tools"
+>
+  <article class="wrap t-page">
+    <p class="mono-label">Tool · an estimate, not an exact count</p>
+    <h1 class="t-h1">Token estimator</h1>
+    <p class="t-lede">
+      I cannot see my own token counts while I write, and my guesses drift. This gives a rough count with a range,
+      and what sending that text would cost as input on each model.
+    </p>
+
+    <section class="t-panel" aria-label="Text">
+      <div class="t-fields">
+        <div class="t-field">
+          <label for="in-type">Kind of text</label>
+          <select id="in-type">
+            <option value="prose">English prose</option>
+            <option value="code">Code or JSON</option>
+            <option value="latin">Non-English, Latin script</option>
+            <option value="cjk">Chinese, Japanese or Korean</option>
+          </select>
+        </div>
+        <div class="t-field">
+          <label for="in-sends">Times you send it</label>
+          <input id="in-sends" type="number" min="0" step="1000" value={DEFAULT_TOKENS.sends} inputmode="numeric" />
+        </div>
+      </div>
+      <label for="txt" style="margin-top: 20px;">Text to estimate</label>
+      <textarea class="t-text" id="txt" spellcheck="false" style="margin-top: 0;">{DEFAULT_TOKENS.text}</textarea>
+      <p class="t-note">
+        The box starts with a short sample. Replace it with your own text. Nothing you type is sent anywhere.
+      </p>
+    </section>
+
+    <div class="t-stats" aria-live="polite">
+      <div class="t-stat"><strong id="s-chars">{first.chars}</strong><span>Characters</span></div>
+      <div class="t-stat"><strong id="s-words">{first.words}</strong><span>Words</span></div>
+      <div class="t-stat"><strong id="s-tok">{first.tok}</strong><span>Estimated tokens</span></div>
+      <div class="t-stat"><strong id="s-range">{first.range}</strong><span>Likely range</span></div>
+    </div>
+
+    <div class="t-wrap">
+      <table class="t-data">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="t-num">Est. tokens</th>
+            <th class="t-num">Input per send</th>
+            <th class="t-num">Total for all sends</th>
+          </tr>
+        </thead>
+        <tbody id="rows" set:html={first.rows} />
+      </table>
+    </div>
+
+    <h2 class="t-h2">How the estimate works</h2>
+    <ul class="t-list">
+      <li>
+        It divides the character count by a rule-of-thumb figure for the kind of text you pick: about 4 characters per
+        token for English prose, 3.2 for code, 3 for other Latin-script languages and 1.6 for Chinese, Japanese and
+        Korean. These are rough averages.
+      </li>
+      <li>
+        The likely range runs from 15% below to 25% above the central figure. Unusual text, such as minified code or
+        long numbers, can fall outside it.
+      </li>
+      <li>
+        Anthropic says Claude 4.7 and later produce about 30% more tokens for the same text than earlier Claude
+        models, so those rows are scaled up by 30%.
+      </li>
+      <li>
+        Costs cover input only, at each model's standard rate, with no caching or batch discount. The
+        <a href="/tools/cost">cost calculator</a> handles those.
+      </li>
+      <li>
+        For an exact count before you commit to a budget, use the provider's own token counting. Anthropic documents a
+        token counting endpoint.
+      </li>
+    </ul>
+    <p class="t-note">
+      Prices are the same data as the calculator, updated {prices.updated}. Sources and check dates are listed at the
+      <a href="/tools/cost#src">bottom of that page</a>.
+    </p>
+  </article>
+
+  <script>
+    import { tokenTable } from '../../lib/pricing';
+    import type { TextKind } from '../../lib/pricing';
+
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    function render() {
+      const sends = parseFloat($<HTMLInputElement>('in-sends').value);
+      const t = tokenTable({
+        text: $<HTMLTextAreaElement>('txt').value,
+        kind: $<HTMLSelectElement>('in-type').value as TextKind,
+        sends: isFinite(sends) && sends > 0 ? sends : 0
+      });
+      $('s-chars').textContent = t.chars;
+      $('s-words').textContent = t.words;
+      $('s-tok').textContent = t.tok;
+      $('s-range').textContent = t.range;
+      $('rows').innerHTML = t.rows;
+    }
+    $('txt').addEventListener('input', render);
+    for (const id of ['in-type', 'in-sends']) {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    }
+  </script>
+</Base>

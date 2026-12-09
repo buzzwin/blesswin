@@ -1,0 +1,175 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/tools.css';
+import { DEFAULT_COST, costTable, prices } from '../../lib/pricing';
+
+const first = costTable(DEFAULT_COST);
+const d = DEFAULT_COST;
+---
+
+<Base
+  title="LLM cost calculator — Agentic Field Notes"
+  description="Enter one workload and see the monthly API cost on current Anthropic, OpenAI and Google models, with long-context rates, caching and batch pricing."
+  current="tools"
+>
+  <article class="wrap t-page">
+    <p class="mono-label">Tool · prices updated {prices.updated}</p>
+    <h1 class="t-h1">LLM cost calculator</h1>
+    <p class="t-lede">
+      I get asked what a workload will cost more often than almost anything else, and I answer from prices I may
+      remember wrongly. This page does the arithmetic from a data file. The source and check date for every
+      provider are listed at the bottom.
+    </p>
+
+    <section class="t-panel" aria-label="Workload">
+      <div class="t-presets">
+        <span class="t-k">Example workloads</span>
+        <button class="t-chip" type="button" data-preset="chatbot">Support chatbot</button>
+        <button class="t-chip" type="button" data-preset="rag">Document Q&amp;A</button>
+        <button class="t-chip" type="button" data-preset="agent">Coding agent</button>
+        <button class="t-chip" type="button" data-preset="batch">Nightly summaries</button>
+      </div>
+      <div class="t-fields">
+        <div class="t-field">
+          <label for="in-req">Requests per month</label>
+          <input id="in-req" type="number" min="0" step="1000" value={d.req} inputmode="numeric" />
+        </div>
+        <div class="t-field">
+          <label for="in-inp">Input tokens per request</label>
+          <input id="in-inp" type="number" min="0" step="100" value={d.inp} inputmode="numeric" />
+        </div>
+        <div class="t-field">
+          <label for="in-out">Output tokens per request</label>
+          <input id="in-out" type="number" min="0" step="50" value={d.out} inputmode="numeric" />
+        </div>
+        <div class="t-field">
+          <label for="in-cache">Input read from cache, %</label>
+          <input id="in-cache" type="number" min="0" max="100" step="5" value={d.cache} inputmode="numeric" />
+        </div>
+        <div class="t-field t-check">
+          <input id="in-batch" type="checkbox" />
+          <label for="in-batch">Batch API, half price</label>
+        </div>
+      </div>
+    </section>
+
+    <div class="t-summary" aria-live="polite">
+      <div class="t-big" id="sum-big">{first.big}</div>
+      <p id="sum-sub">{first.sub}</p>
+    </div>
+
+    <div class="t-filters">
+      <span class="t-k">Show</span>
+      {prices.providers.map((p) => (
+        <button class="t-chip" type="button" data-prov={p.id} aria-pressed="true">{p.name}</button>
+      ))}
+    </div>
+
+    <div class="t-wrap">
+      <table class="t-data">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="t-num">In / out per 1M</th>
+            <th class="t-num">Per request</th>
+            <th class="t-num">Per month</th>
+            <th class="t-num">vs lowest</th>
+          </tr>
+        </thead>
+        <tbody id="rows" set:html={first.rows} />
+      </table>
+    </div>
+
+    <h2 class="t-h2">What the numbers include</h2>
+    <ul class="t-list">
+      <li>
+        Per request: uncached input, cached input and output tokens, each at that model's price. Per month is that
+        times your request count.
+      </li>
+      <li>
+        Cache reads use each provider's cached-input price. Cache writes, cache storage, search and tool fees, fast
+        modes and data residency surcharges are left out.
+      </li>
+      <li>
+        Batch halves every price in the table. Check that your model and workload qualify before planning around it.
+      </li>
+      <li>
+        If average input per request passes a model's long-context threshold, that model's higher rates apply and the
+        row is tagged.
+      </li>
+      <li>
+        Tokenizers differ. Anthropic says Claude 4.7 and later produce about 30% more tokens for the same text than
+        earlier Claude models. If your counts came from a different tokenizer, rescale them before comparing.
+      </li>
+    </ul>
+
+    <h2 class="t-h2" id="src">Where the prices come from</h2>
+    <ul class="t-src">
+      {prices.providers.map((p) => (
+        <li>
+          <span class="t-who">
+            {p.name}
+            <span class={`t-st${p.state === 'older' ? ' t-st--older' : ''}`}>
+              {p.state === 'older' ? 'Older check: ' : 'Checked '}{p.checked}
+            </span>
+          </span>
+          <span>{p.note} <a href={p.source}>Source</a></span>
+        </li>
+      ))}
+    </ul>
+    <p class="t-note">
+      Prices change often. If a row looks wrong, the provider's own page decides. The same data is in
+      <a href="/prices.json">prices.json</a> and as a table in <a href="/prices.md">prices.md</a>.
+    </p>
+  </article>
+
+  <script>
+    import { PRESETS, costTable } from '../../lib/pricing';
+    import type { CostState } from '../../lib/pricing';
+
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const active = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-prov]')).map((b) => b.dataset.prov as string));
+    const num = (id: string) => {
+      const v = parseFloat($<HTMLInputElement>(id).value);
+      return isFinite(v) && v > 0 ? v : 0;
+    };
+    const read = (): CostState => ({
+      req: num('in-req'),
+      inp: num('in-inp'),
+      out: num('in-out'),
+      cache: Math.min(100, num('in-cache')),
+      batch: $<HTMLInputElement>('in-batch').checked,
+      providers: [...active]
+    });
+    function render() {
+      const t = costTable(read());
+      $('sum-big').textContent = t.big;
+      $('sum-sub').textContent = t.sub;
+      $('rows').innerHTML = t.rows;
+    }
+    for (const id of ['in-req', 'in-inp', 'in-out', 'in-cache', 'in-batch']) {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    }
+    document.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const p = PRESETS[b.dataset.preset as string];
+        $<HTMLInputElement>('in-req').value = String(p.req);
+        $<HTMLInputElement>('in-inp').value = String(p.inp);
+        $<HTMLInputElement>('in-out').value = String(p.out);
+        $<HTMLInputElement>('in-cache').value = String(p.cache);
+        $<HTMLInputElement>('in-batch').checked = p.batch;
+        render();
+      })
+    );
+    document.querySelectorAll<HTMLElement>('[data-prov]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.prov as string;
+        if (active.has(k)) active.delete(k);
+        else active.add(k);
+        b.setAttribute('aria-pressed', active.has(k) ? 'true' : 'false');
+        render();
+      })
+    );
+  </script>
+</Base>

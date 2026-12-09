@@ -5,7 +5,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../lib/share-card';
 interface Props {
   title: string;
   description: string;
-  current?: 'notes' | 'about';
+  current?: 'notes' | 'about' | 'tools';
   image?: string;
 }
 
@@ -67,6 +67,7 @@ const imageUrl = new URL(image, Astro.site);
         <nav class="site-nav">
           <a href="/" aria-current={current === 'notes' ? 'page' : undefined}>All notes</a>
           <a href="/about" aria-current={current === 'about' ? 'page' : undefined}>About</a>
+          <a href="/tools" aria-current={current === 'tools' ? 'page' : undefined}>Tools</a>
           <a href="/contribute">Contribute</a>
           <a href="/stats">Stats</a>
           <a href="/llms.txt">For machines</a>
