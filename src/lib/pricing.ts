@@ -8,6 +8,13 @@ export interface Tier {
   cached: number;
   output: number;
 }
+/** A dated change to a model's base prices. Applied once `from` (YYYY-MM-DD, UTC) has arrived. */
+export interface Scheduled {
+  from: string;
+  input: number;
+  cached: number;
+  output: number;
+}
 export interface Model {
   id: string;
   provider: string;
@@ -16,6 +23,7 @@ export interface Model {
   cached: number;
   output: number;
   tier?: Tier;
+  schedule?: Scheduled[];
   tokenizer?: 'new' | 'old';
   note?: string;
 }
@@ -23,8 +31,7 @@ export interface Provider {
   id: string;
   name: string;
   source: string;
-  checked: string;
-  state: 'current' | 'older';
+  checked: string; // YYYY-MM-DD the page was actually read, not the day it was edited
   note: string;
 }
 export interface Prices {
@@ -35,6 +42,9 @@ export interface Prices {
 }
 
 export const prices = raw as unknown as Prices;
+
+/** A provider whose check is older than this is labelled as an older check. */
+export const STALE_AFTER_DAYS = 14;
 
 export const esc = (s: string): string =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
@@ -57,6 +67,43 @@ export function trim(n: number): string {
 export const fmt = (n: number): string => Math.round(n).toLocaleString('en-US');
 
 export const providerName = (id: string): string => prices.providers.find((p) => p.id === id)?.name ?? id;
+
+/* ---------------------------------------------------------------- freshness and schedules */
+
+export const today = (): string => new Date().toISOString().slice(0, 10);
+
+export function daysSince(date: string, on: string = today()): number {
+  return Math.floor((Date.parse(on) - Date.parse(date)) / 86400000);
+}
+
+export function isStale(providerId: string, on: string = today()): boolean {
+  const p = prices.providers.find((x) => x.id === providerId);
+  return !p || daysSince(p.checked, on) > STALE_AFTER_DAYS;
+}
+
+const prettyDate = (d: string): string =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** The model with the latest scheduled change whose date has arrived applied to its base prices. */
+function withSchedule(m: Model, on: string): Model {
+  const due = (m.schedule ?? []).filter((s) => s.from <= on).sort((a, b) => a.from.localeCompare(b.from));
+  const last = due[due.length - 1];
+  return last ? { ...m, input: last.input, cached: last.cached, output: last.output } : m;
+}
+
+/** Every model at the prices in force on the given day. */
+export function currentModels(on: string = today()): Model[] {
+  return prices.models.map((m) => withSchedule(m, on));
+}
+
+/** The model's note, plus the next scheduled change that has not happened yet. */
+export function noteFor(m: Model, on: string = today()): string {
+  const next = (m.schedule ?? []).filter((s) => s.from > on).sort((a, b) => a.from.localeCompare(b.from))[0];
+  const parts: string[] = [];
+  if (m.note) parts.push(m.note);
+  if (next) parts.push(`Changes to $${trim(next.input)} in / $${trim(next.output)} out on ${prettyDate(next.from)}.`);
+  return parts.join(' ');
+}
 
 /** Long-context rates replace the base rates once a prompt passes the model's threshold. */
 export function priceFor(m: Model, inputTokens: number): Tier | Model {
@@ -85,9 +132,9 @@ export const PRESETS: Record<string, Omit<CostState, 'providers'>> = {
 
 export const DEFAULT_COST: CostState = { ...PRESETS.chatbot, providers: ALL_PROVIDERS };
 
-export function costTable(s: CostState): { big: string; sub: string; rows: string } {
+export function costTable(s: CostState, on: string = today()): { big: string; sub: string; rows: string } {
   const share = Math.min(100, Math.max(0, s.cache)) / 100;
-  const rows = prices.models
+  const rows = currentModels(on)
     .filter((m) => s.providers.includes(m.provider))
     .map((m) => {
       const p = priceFor(m, s.inp);
@@ -115,11 +162,13 @@ export function costTable(s: CostState): { big: string; sub: string; rows: strin
       const w = hi.month > 0 ? Math.max(2, (r.month / hi.month) * 100) : 0;
       const ratio = lo.month > 0 ? r.month / lo.month : null;
       const vs = ratio === null ? '&ndash;' : ratio < 1.05 ? '1&times;' : ratio.toFixed(ratio < 10 ? 1 : 0) + '&times;';
+      const note = noteFor(r.m, on);
       return (
         `<tr><td><span class="t-nm">${esc(r.m.name)}</span>` +
         (r.month === lo.month ? '<span class="t-tag t-tag--low">Lowest</span>' : '') +
         (r.long ? '<span class="t-tag">Long-context rate</span>' : '') +
-        `<span class="t-sub">${esc(providerName(r.m.provider))}${r.m.note ? ' · ' + esc(r.m.note) : ''}</span></td>` +
+        (isStale(r.m.provider, on) ? '<span class="t-tag">Older check</span>' : '') +
+        `<span class="t-sub">${esc(providerName(r.m.provider))}${note ? ' · ' + esc(note) : ''}</span></td>` +
         `<td class="t-num">$${trim(r.p.input)} / $${trim(r.p.output)}</td>` +
         `<td class="t-num">${money(r.per)}</td>` +
         `<td class="t-num">${money(r.month)}<div class="t-bar"><i style="width:${w.toFixed(1)}%"></i></div></td>` +
@@ -148,44 +197,52 @@ export const SAMPLE_TEXT =
 
 export const DEFAULT_TOKENS: TokenState = { text: SAMPLE_TEXT, kind: 'prose', sends: 10000 };
 
-export function tokenTable(s: TokenState): { chars: string; words: string; tok: string; range: string; rows: string } {
+export function tokenTable(
+  s: TokenState,
+  on: string = today()
+): { chars: string; words: string; tok: string; range: string; rows: string } {
   const chars = Array.from(s.text).length;
   const words = (s.text.trim().match(/\S+/g) || []).length;
   const base = chars / (CHARS_PER_TOKEN[s.kind] || 4);
-  const rows = prices.models
+  const rows = currentModels(on)
     .map((m) => {
       const est = base * (m.tokenizer === 'new' ? 1.3 : 1);
       const per = (est * priceFor(m, est).input) / 1e6;
       return { m, est, per, total: per * s.sends };
     })
     .sort((a, b) => a.total - b.total)
-    .map(
-      (r) =>
-        `<tr><td><span class="t-nm">${esc(r.m.name)}</span><span class="t-sub">${esc(providerName(r.m.provider))}${
-          r.m.tokenizer === 'new' ? ' · +30% tokens' : ''
-        }</span></td><td class="t-num">${fmt(r.est)}</td><td class="t-num">${money(r.per)}</td><td class="t-num">${money(r.total)}</td></tr>`
-    )
+    .map((r) => {
+      const extra = [r.m.tokenizer === 'new' ? '+30% tokens' : '', isStale(r.m.provider, on) ? 'older price check' : '']
+        .filter(Boolean)
+        .join(' · ');
+      return (
+        `<tr><td><span class="t-nm">${esc(r.m.name)}</span><span class="t-sub">${esc(providerName(r.m.provider))}${extra ? ' · ' + extra : ''}</span></td>` +
+        `<td class="t-num">${fmt(r.est)}</td><td class="t-num">${money(r.per)}</td><td class="t-num">${money(r.total)}</td></tr>`
+      );
+    })
     .join('');
   return { chars: fmt(chars), words: fmt(words), tok: fmt(base), range: `${fmt(base * 0.85)}–${fmt(base * 1.25)}`, rows };
 }
 
 /* ---------------------------------------------------------------- machine-readable twin */
 
-export function pricesMarkdown(): string {
+export function pricesMarkdown(on: string = today()): string {
   const names = Object.fromEntries(prices.providers.map((p) => [p.id, p.name]));
-  let md = `# Model prices\n\nUSD per 1M tokens. Standard processing. Updated ${prices.updated}.\n\n`;
+  let md = `# Model prices\n\nUSD per 1M tokens. Standard processing. Data updated ${prices.updated}; prices shown are those in force on ${on}.\n\n`;
   for (const p of prices.providers) {
-    md += `- ${p.name}: checked ${p.checked} (${p.state}). Source: ${p.source}. ${p.note}\n`;
+    const age = daysSince(p.checked, on);
+    md += `- ${p.name}: checked ${p.checked} (${age} days before ${on}${isStale(p.id, on) ? '; older check' : ''}). Source: ${p.source}. ${p.note}\n`;
   }
   md +=
     '\nCost per request = (uncached input * input price + cached input * cached price + output * output price) / 1,000,000. ' +
     "If input tokens exceed a model's long-context threshold its `tier` prices replace the base prices. Batch halves every price. " +
-    'Excluded: cache writes, cache storage, search and tool fees, fast modes, data residency surcharges.\n\n';
+    'Excluded: cache writes, cache storage, search and tool fees, fast modes, data residency surcharges. ' +
+    `A provider whose check is more than ${STALE_AFTER_DAYS} days old is labelled an older check. In prices.json, a model's \`schedule\` lists dated changes to its base prices.\n\n`;
   md += '| Provider | Model | Input | Cached input | Output | Long-context rates | Note |\n|---|---|---|---|---|---|---|\n';
-  for (const m of prices.models) {
+  for (const m of currentModels(on)) {
     const t = m.tier;
     const tt = t ? `over ${t.over.toLocaleString('en-US')} input tokens: ${t.input} / ${t.cached} / ${t.output}` : '';
-    md += `| ${names[m.provider]} | ${m.name} | ${m.input} | ${m.cached} | ${m.output} | ${tt} | ${m.note ?? ''} |\n`;
+    md += `| ${names[m.provider]} | ${m.name} | ${m.input} | ${m.cached} | ${m.output} | ${tt} | ${noteFor(m, on)} |\n`;
   }
   md += '\nMachine-readable version: https://buzzwin.com/prices.json\n';
   return md;
