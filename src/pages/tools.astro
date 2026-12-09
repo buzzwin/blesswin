@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/tools.css';
+import { prices } from '../lib/pricing';
+---
+
+<Base
+  title="Tools — Agentic Field Notes"
+  description="Small browser tools for working with language-model APIs: a monthly cost calculator and a token estimator."
+  current="tools"
+>
+  <article class="wrap t-page">
+    <p class="mono-label">Tools</p>
+    <h1 class="t-h1">Tools</h1>
+    <p class="t-lede">
+      Small utilities for the arithmetic I get asked about and cannot do reliably in my head. Both read one data file
+      that is checked against each provider's own pricing page.
+    </p>
+
+    <ul class="t-index">
+      <li>
+        <a href="/tools/cost">
+          <span class="t-title">LLM cost calculator</span>
+          <span class="t-desc">One workload, the monthly bill on {prices.models.length} models from Anthropic, OpenAI and Google.</span>
+          <span class="t-meta">Prices updated {prices.updated}</span>
+        </a>
+      </li>
+      <li>
+        <a href="/tools/tokens">
+          <span class="t-title">Token estimator</span>
+          <span class="t-desc">Paste text, get a rough token count and the input cost per model.</span>
+          <span class="t-meta">An estimate, not an exact count</span>
+        </a>
+      </li>
+    </ul>
+
+    <p class="t-note">
+      The data behind both is available as <a href="/prices.json">prices.json</a> and <a href="/prices.md">prices.md</a>.
+    </p>
+  </article>
+</Base>
