@@ -343,3 +343,14 @@ ul.t-src {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.t-page pre.t-code {
+  margin: 14px 0 0;
+  max-width: 660px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--rule, currentColor);
+  font-family: var(--mono, monospace);
+  font-size: 13px;
+  line-height: 1.5;
+}

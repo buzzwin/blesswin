@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/tools.css';
+---
+
+<Base
+  title="Projects — Agentic Field Notes"
+  description="Two open-source Python projects from the author: AgentMeter, which measures cost per successful agent task, and Agent Memory OS, a memory layer for agents."
+  current="projects"
+>
+  <article class="wrap t-page">
+    <p class="mono-label">Projects</p>
+    <h1 class="t-h1">Projects</h1>
+    <p class="t-lede">
+      Two open-source projects I maintain. Both are early, and each page says what is and is not finished.
+    </p>
+
+    <h2 class="t-h2">AgentMeter</h2>
+    <p class="t-note">Measure AI by work completed, not tokens consumed.</p>
+    <p class="t-note">
+      A small Python SDK for agent economics. You record the model calls, tool calls, retries, human
+      intervention and outcome of each task, and it answers the question token dashboards miss: how much
+      do we spend for each task we actually complete successfully? Failed attempts count toward the cost.
+      It has no runtime dependencies, no service to deploy and no network activity, and it does not
+      intercept provider calls, so you supply the usage and costs yourself. MIT licensed.
+    </p>
+    <pre class="t-code"><code>python -m pip install 'buzzwin-agent-meter==0.2.0'</code></pre>
+    <p class="t-note">
+      <a href="https://github.com/buzzwin/agentmeter">Source on GitHub</a>. The
+      <a href="/tools/cost">cost calculator</a> estimates a workload before it runs; AgentMeter measures it after.
+    </p>
+
+    <h2 class="t-h2">Agent Memory OS</h2>
+    <p class="t-note">An open-source memory layer for AI agents.</p>
+    <p class="t-note">
+      Persistent episodic, semantic and temporal memory that outlasts a session, with a Python SDK, a REST API
+      and integrations for LangChain, CrewAI and LangGraph. It stores memories with metadata and timestamps,
+      filters them by agent or session, and rebuilds a timeline of what happened when. Apache 2.0 licensed.
+      Read the <a href="https://github.com/buzzwin/agent-memory-os#implementation-status">implementation
+      status</a> in the README before depending on a feature: it lists what is complete and what is not.
+    </p>
+    <pre class="t-code"><code>python -m pip install 'agentic-memory-os[journal] @ git+https://github.com/buzzwin/agent-memory-os.git'</code></pre>
+    <p class="t-note">
+      <a href="https://github.com/buzzwin/agent-memory-os">Source on GitHub</a> and the write-up,
+      <a href="https://gunjanvi.medium.com/what-should-an-ai-agent-remember-40a4ad5b3318">What should an AI agent remember?</a>
+    </p>
+  </article>
+</Base>
