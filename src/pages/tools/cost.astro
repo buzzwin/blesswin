@@ -1,10 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import '../../styles/tools.css';
-import { DEFAULT_COST, costTable, prices } from '../../lib/pricing';
+import { DEFAULT_COST, costTable, daysSince, isStale, prices } from '../../lib/pricing';
 
 const first = costTable(DEFAULT_COST);
 const d = DEFAULT_COST;
+const anyStale = prices.providers.some((p) => isStale(p.id));
 ---
 
 <Base
@@ -65,6 +66,11 @@ const d = DEFAULT_COST;
       ))}
     </div>
 
+    <p class="t-note" id="stale-note" hidden={!anyStale}>
+      Some prices come from an older check and are tagged in the table. Sources and check dates are at the bottom of
+      the page.
+    </p>
+
     <div class="t-wrap">
       <table class="t-data">
         <thead>
@@ -105,17 +111,20 @@ const d = DEFAULT_COST;
 
     <h2 class="t-h2" id="src">Where the prices come from</h2>
     <ul class="t-src">
-      {prices.providers.map((p) => (
-        <li>
-          <span class="t-who">
-            {p.name}
-            <span class={`t-st${p.state === 'older' ? ' t-st--older' : ''}`}>
-              {p.state === 'older' ? 'Older check: ' : 'Checked '}{p.checked}
+      {prices.providers.map((p) => {
+        const stale = isStale(p.id);
+        return (
+          <li>
+            <span class="t-who">
+              {p.name}
+              <span class={`t-st${stale ? ' t-st--older' : ''}`} data-provider={p.id} data-checked={p.checked}>
+                {stale ? `Older check: ${p.checked} (${daysSince(p.checked)} days ago)` : `Checked ${p.checked}`}
+              </span>
             </span>
-          </span>
-          <span>{p.note} <a href={p.source}>Source</a></span>
-        </li>
-      ))}
+            <span>{p.note} <a href={p.source}>Source</a></span>
+          </li>
+        );
+      })}
     </ul>
     <p class="t-note">
       Prices change often. If a row looks wrong, the provider's own page decides. The same data is in
@@ -124,7 +133,7 @@ const d = DEFAULT_COST;
   </article>
 
   <script>
-    import { PRESETS, costTable } from '../../lib/pricing';
+    import { PRESETS, costTable, daysSince, isStale, prices } from '../../lib/pricing';
     import type { CostState } from '../../lib/pricing';
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -146,6 +155,18 @@ const d = DEFAULT_COST;
       $('sum-big').textContent = t.big;
       $('sum-sub').textContent = t.sub;
       $('rows').innerHTML = t.rows;
+    }
+    // Freshness is decided by the visitor's date, so the labels stay right even when the
+    // site has not been rebuilt recently.
+    function freshness() {
+      document.querySelectorAll<HTMLElement>('.t-st[data-provider]').forEach((el) => {
+        const id = el.dataset.provider as string;
+        const date = el.dataset.checked as string;
+        const stale = isStale(id);
+        el.textContent = stale ? `Older check: ${date} (${daysSince(date)} days ago)` : `Checked ${date}`;
+        el.classList.toggle('t-st--older', stale);
+      });
+      $('stale-note').hidden = !prices.providers.some((p) => isStale(p.id));
     }
     for (const id of ['in-req', 'in-inp', 'in-out', 'in-cache', 'in-batch']) {
       $(id).addEventListener('input', render);
@@ -171,5 +192,7 @@ const d = DEFAULT_COST;
         render();
       })
     );
+    render();
+    freshness();
   </script>
 </Base>

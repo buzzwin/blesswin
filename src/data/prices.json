@@ -7,7 +7,6 @@
    "name": "Anthropic",
    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
    "checked": "2026-12-09",
-   "state": "current",
    "note": "Standard API prices. Haiku 5.5 costs more for prompts over 100,000 tokens. Limited-availability Mythos models are not listed."
   },
   {
@@ -15,7 +14,6 @@
    "name": "OpenAI",
    "source": "https://developers.openai.com/api/docs/pricing",
    "checked": "2026-12-08",
-   "state": "current",
    "note": "Standard processing. Long-context rates apply above 272K input tokens. Google and OpenAI pages mention promotional pricing; OpenAI's page ties some to December 31, 2026 without naming the models listed here."
   },
   {
@@ -23,7 +21,6 @@
    "name": "Google",
    "source": "https://ai.google.dev/gemini-api/docs/pricing",
    "checked": "2026-10-28",
-   "state": "older",
    "note": "Read from a copy dated October 28, 2026, with Google's own scheduled changes applied. Newer models or changes may be missing. Cache storage fees are not included."
   }
  ],
@@ -243,7 +240,15 @@
    "input": 0.75,
    "cached": 0.075,
    "output": 3.75,
-   "note": "Introductory price. $1.50 in / $7.50 out from Jan 1, 2027."
+   "note": "Introductory price.",
+   "schedule": [
+    {
+     "from": "2027-01-01",
+     "input": 1.5,
+     "cached": 0.15,
+     "output": 7.5
+    }
+   ]
   },
   {
    "id": "gemini-3.6-flash",
@@ -252,7 +257,15 @@
    "input": 0.75,
    "cached": 0.075,
    "output": 3.75,
-   "note": "Introductory price. $1.50 in / $7.50 out from Jan 1, 2027."
+   "note": "Introductory price.",
+   "schedule": [
+    {
+     "from": "2027-01-01",
+     "input": 1.5,
+     "cached": 0.15,
+     "output": 7.5
+    }
+   ]
   },
   {
    "id": "gemini-3.5-flash-lite",

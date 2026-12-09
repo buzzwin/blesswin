@@ -48,13 +48,30 @@ the markdown twin all read from the collection.
 
 ## Tools and the price data
 
-`/tools/cost` and `/tools/tokens` read one file, `src/data/prices.json`. Each
-provider carries a source URL, the date it was checked, and whether that check is
-`current` or `older`; the pages print those at the bottom, so a stale provider is
-visible rather than silent. To update prices, edit the file and bump `updated`;
-the build regenerates `/prices.json` and `/prices.md` from it. The calculation
-lives in `src/lib/pricing.ts` and runs at build time for the first paint and in
-the browser afterwards, so the static HTML and the live table cannot disagree.
+`/tools/cost` and `/tools/tokens` read one file, `src/data/prices.json`. The
+calculation lives in `src/lib/pricing.ts` and runs at build time for the first
+paint and in the browser afterwards, so the static HTML and the live table
+cannot disagree.
+
+How the data stays honest:
+
+- **`checked` is the day a provider's page was actually read**, not the day the
+  file was edited. If the page came from a cached copy, use that copy's date. A
+  provider whose `checked` is more than 14 days old is labelled "Older check" on
+  the page and per row. This is computed from the date, so it needs no edit and
+  does not depend on the site being rebuilt.
+- **`schedule`** on a model lists dated changes to its base prices
+  (`{"from": "2027-01-01", "input": 1.5, "cached": 0.15, "output": 7.5}`). The
+  new prices apply on that date by themselves, and the row notes the coming
+  change until then. Put a provider's announced changes here instead of editing
+  prices on the day.
+- **`tier`** holds long-context rates, used when a request's input exceeds
+  `tier.over` tokens.
+- Bump `updated` on any edit. `/prices.json` and `/prices.md` are generated from
+  the file.
+
+A weekly scheduled task reads each provider's official page and opens a pull
+request with proposed changes. It never merges; a person reviews the diff.
 
 ## The machine edition
 
