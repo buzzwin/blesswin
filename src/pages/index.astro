@@ -69,6 +69,165 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
     </div>
   </section>
 
+  <section id="agent-memory-os" class="wrap" style="padding-top: 56px;">
+    <p class="mono-label">Open source &nbsp;·&nbsp; Top repository</p>
+    <div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start; margin-top: 18px;">
+      <div style="flex: 1 1 340px; min-width: 0;">
+        <h2
+          style="margin: 0 0 14px; font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3.6vw, 34px); line-height: 1.15; letter-spacing: -0.022em;"
+        >
+          <a href="https://github.com/buzzwin/agent-memory-os">Agent Memory OS</a>
+        </h2>
+        <p style="margin: 0 0 16px; max-width: 520px; font-size: 17px; line-height: 1.65; color: var(--ink-2);">
+          An open-source memory layer for AI agents. It keeps the original record of what happened
+          next to the summaries made from it, so you can test which one an agent should search.
+        </p>
+        <p style="margin: 0 0 22px; max-width: 520px; font-size: 15px; line-height: 1.65; color: var(--ink-2);">
+          In the first benchmark, event history and hybrid each verified 10 of 10 synthetic tasks.
+          Summaries alone verified 9 of 10, missing a detail that was dropped on purpose.{' '}
+          <a href="/notes/09-i-chose-what-to-forget-before-you-asked">No. 09</a> is about that result.
+        </p>
+        <p style="margin: 0; display: flex; gap: 20px; flex-wrap: wrap; align-items: center;">
+          <a class="btn" href="https://github.com/buzzwin/agent-memory-os" style="text-decoration: none;">View on GitHub</a>
+          <a href="https://github.com/buzzwin/agent-memory-os/blob/main/docs/FEATURES.md" style="font-size: 15px;">What it does →</a>
+        </p>
+      </div>
+
+      <div style="flex: 1 1 340px; min-width: 0;">
+        <p class="mono-label" style="color: var(--ink);">What's new in 2.0</p>
+        <ul class="amos-new">
+          <li>
+            <strong>Event journal.</strong> Records original messages, tool calls and results,
+            decisions and corrections, with timestamps and causal links.
+          </li>
+          <li>
+            <strong>Three retrieval strategies, one interface.</strong> Semantic memory, event
+            history, or a hybrid that checks a memory's source events are still available.
+          </li>
+          <li>
+            <strong>Runs offline.</strong> SQLite full-text search with no embeddings and no model
+            calls. PostgreSQL is also supported.
+          </li>
+          <li>
+            <strong>Redaction that follows through.</strong> Redacting an event removes its
+            searchable content and the views built from it in the same transaction.
+          </li>
+          <li>
+            <strong>Opt-in REST routes and MCP tools.</strong> Each request is bound to a tenant
+            and agent by your application.
+          </li>
+          <li>
+            <strong>A benchmark with cost accounting.</strong> Compares the three strategies on
+            cost per verified task, including the cost of failed attempts.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="amos-diagram">
+      <p class="mono-label" style="margin-bottom: 14px;">How it works</p>
+      <div class="amos-diagram__scroll">
+        <svg
+          viewBox="0 0 760 452"
+          role="img"
+          aria-labelledby="amos-title amos-desc"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <title id="amos-title">How Agent Memory OS works</title>
+          <desc id="amos-desc">
+            Your agent records events to an event journal and saves memories to a memory store.
+            Three retrieval strategies read from them: event history reads the journal, semantic
+            reads the memory store, and hybrid reads both. All three return results through one
+            retrieval interface, with source evidence, time and cost.
+          </desc>
+          <defs>
+            <marker id="amos-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 0 L10 5 L0 10 z" class="amos-arrowhead" />
+            </marker>
+          </defs>
+
+          <g class="amos-lines" marker-end="url(#amos-arrow)">
+            <path d="M300 74 L200 124" />
+            <path d="M460 74 L560 124" />
+            <path d="M140 214 L140 264" />
+            <path d="M290 214 L350 264" />
+            <path d="M470 214 L410 264" />
+            <path d="M620 214 L620 264" />
+            <path d="M140 334 L140 376" />
+            <path d="M380 334 L380 376" />
+            <path d="M620 334 L620 376" />
+          </g>
+
+          <rect class="amos-box" x="230" y="10" width="300" height="64" rx="8" />
+          <text class="amos-h" x="380" y="38" text-anchor="middle">Your agent</text>
+          <text class="amos-s" x="380" y="58" text-anchor="middle">messages · tool calls · decisions · corrections</text>
+
+          <text class="amos-l" x="232" y="96" text-anchor="end">records events</text>
+          <text class="amos-l" x="528" y="96">saves memories</text>
+
+          <rect class="amos-box amos-box--strong" x="40" y="126" width="320" height="88" rx="8" />
+          <text class="amos-h" x="200" y="156" text-anchor="middle">Event journal</text>
+          <text class="amos-s" x="200" y="177" text-anchor="middle">the original record, timestamped and in order</text>
+          <text class="amos-s" x="200" y="196" text-anchor="middle">SQLite full-text search or PostgreSQL</text>
+
+          <rect class="amos-box" x="400" y="126" width="320" height="88" rx="8" />
+          <text class="amos-h" x="560" y="156" text-anchor="middle">Memory store</text>
+          <text class="amos-s" x="560" y="177" text-anchor="middle">consolidated memories</text>
+          <text class="amos-s" x="560" y="196" text-anchor="middle">shorter, and can drop a detail</text>
+
+          <rect class="amos-box" x="40" y="266" width="200" height="68" rx="8" />
+          <text class="amos-h" x="140" y="295" text-anchor="middle">Event history</text>
+          <text class="amos-s" x="140" y="316" text-anchor="middle">searches the record</text>
+
+          <rect class="amos-box" x="280" y="266" width="200" height="68" rx="8" />
+          <text class="amos-h" x="380" y="295" text-anchor="middle">Hybrid</text>
+          <text class="amos-s" x="380" y="316" text-anchor="middle">both, and checks sources</text>
+
+          <rect class="amos-box" x="520" y="266" width="200" height="68" rx="8" />
+          <text class="amos-h" x="620" y="295" text-anchor="middle">Semantic</text>
+          <text class="amos-s" x="620" y="316" text-anchor="middle">searches the memories</text>
+
+          <rect class="amos-box amos-box--fill" x="40" y="378" width="680" height="64" rx="8" />
+          <text class="amos-h amos-on-fill" x="380" y="406" text-anchor="middle">One retrieval interface</text>
+          <text class="amos-s amos-on-fill" x="380" y="426" text-anchor="middle">results with source evidence, time taken and cost</text>
+        </svg>
+      </div>
+      <ol class="amos-stack" aria-label="How Agent Memory OS works">
+        <li class="amos-card">
+          <strong>Your agent</strong>
+          <span>messages · tool calls · decisions · corrections</span>
+        </li>
+        <li class="amos-step">records events and saves memories ↓</li>
+        <li class="amos-card amos-card--strong">
+          <strong>Event journal</strong>
+          <span>The original record, timestamped and in order. SQLite full-text search or PostgreSQL.</span>
+        </li>
+        <li class="amos-card">
+          <strong>Memory store</strong>
+          <span>Consolidated memories. Shorter, and can drop a detail.</span>
+        </li>
+        <li class="amos-step">three ways to look something up ↓</li>
+        <li class="amos-card">
+          <strong>Event history</strong>
+          <span>Searches the record in the journal.</span>
+        </li>
+        <li class="amos-card">
+          <strong>Hybrid</strong>
+          <span>Searches both, and checks sources in the journal.</span>
+        </li>
+        <li class="amos-card">
+          <strong>Semantic</strong>
+          <span>Searches the memories in the memory store.</span>
+        </li>
+        <li class="amos-step">↓</li>
+        <li class="amos-card amos-card--fill">
+          <strong>One retrieval interface</strong>
+          <span>Results with source evidence, time taken and cost.</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   {
     earlier.length > 0 && (
       <section class="wrap" style="padding-top: 48px;">
@@ -168,3 +327,136 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
     </div>
   </section>
 </Base>
+
+<style>
+  .amos-new {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .amos-new li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .amos-new strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .amos-diagram {
+    margin-top: 40px;
+    padding: 24px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  .amos-diagram__scroll {
+    overflow-x: auto;
+  }
+  .amos-diagram svg {
+    display: block;
+    width: 100%;
+    max-width: 860px;
+    height: auto;
+    margin: 0 auto;
+  }
+  .amos-stack {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .amos-card {
+    margin-top: 8px;
+    padding: 12px 14px;
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+  }
+  .amos-card strong {
+    display: block;
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .amos-card span {
+    display: block;
+    margin-top: 2px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .amos-card--strong {
+    border: 1.5px solid var(--ink);
+  }
+  .amos-card--fill {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .amos-card--fill strong,
+  .amos-card--fill span {
+    color: var(--paper);
+  }
+  .amos-step {
+    margin-top: 8px;
+    padding: 4px 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+  @media (max-width: 719px) {
+    .amos-diagram {
+      padding: 18px 16px;
+    }
+    .amos-diagram__scroll {
+      display: none;
+    }
+    .amos-stack {
+      display: block;
+    }
+  }
+  .amos-box {
+    fill: var(--paper);
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+  }
+  .amos-box--strong {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .amos-box--fill {
+    fill: var(--ink);
+    stroke: var(--ink);
+  }
+  .amos-h {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 600;
+    fill: var(--ink);
+  }
+  .amos-s {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    fill: var(--ink-2);
+  }
+  .amos-l {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .amos-on-fill {
+    fill: var(--paper);
+  }
+  .amos-lines path {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.25;
+  }
+  .amos-arrowhead {
+    fill: var(--muted);
+  }
+</style>
